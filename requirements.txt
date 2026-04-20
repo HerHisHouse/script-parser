@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pdfplumber
+httpx
+pdf2image
+pytesseract
+Pillow
