@@ -12,6 +12,13 @@ app = FastAPI()
 class ParseRequest(BaseModel):
     pdf_url: str
 
+def clean_character_name(name: str) -> str:
+    """
+    Limpia los modificadores de personaje (ej: 'PAT (CONT'D)' -> 'PAT').
+    """
+    cleaned = re.sub(r'\s*\([^)]*\)', '', name)
+    return cleaned.strip().upper()
+
 def merge_and_generate_html(parsed_lines):
     html = '<div class="script">\n'
     raw_text_lines = []
@@ -92,11 +99,12 @@ def parse_native_pdf(pdf_bytes):
                     line_type = "dialogue"
                 else: 
                     line_type = "action"
-                    
-                html_lines.append({"type": line_type, "text": text})
+
+                final_text = clean_character_name(text) if line_type == "character" else text
+                html_lines.append({"type": line_type, "text": final_text})
                 
                 if len(diagnostic_logs) < 10:
-                    diagnostic_logs.append(f"  [{len(diagnostic_logs) + 1}] [x0: {x0:.2f}] [Class: {line_type.upper()}] -> {text}")
+                    diagnostic_logs.append(f"  [{len(diagnostic_logs) + 1}] [x0: {x0:.2f}] [Class: {line_type.upper()}] -> {final_text}")
 
     print("=== PRIMEROS 10 BLOQUES CLASIFICADOS ===")
     for log in diagnostic_logs:
@@ -135,8 +143,9 @@ def parse_scanned_pdf(pdf_bytes):
                     line_type = "dialogue"
             else:
                 line_type = "action"
-                
-            html_lines.append({"type": line_type, "text": line_text})
+
+            final_text = clean_character_name(line_text) if line_type == "character" else line_text
+            html_lines.append({"type": line_type, "text": final_text})
             last_type = line_type
             
     return merge_and_generate_html(html_lines)
